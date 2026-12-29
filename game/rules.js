@@ -11,10 +11,10 @@ const strategies={
 const difficulties=Object.keys(strategies);
 const difficultyOf=level=>difficulties.includes(level)?level:'Normal';
 const strategy=s=>strategies[difficultyOf(s.difficulty)];
-const money=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-US');
+// Nilai internal memakai ribuan rupiah; tampilan selalu Rupiah penuh.\nconst money=n=>(n<0?'−':'')+'Rp'+(Math.abs(n)*1000).toLocaleString('id-ID');
 const LEVELS=['Deed','House','Villa','Hotel'];
 const Fortune=[['Your export business takes off.',160],['A storm damages your offices.',-115],['Your travel startup goes public.',190],['Business license renewal.',-70],['You win a design award.',105],['Your clients cancel a booking.',-55]];
-const Reward=[['A travel grant arrives.',130],['Your savings earn interest.',95],['A guest extends their stay.',120],['You win a holiday raffle.',160]];
+const Reward=[['Mendapat hadiah lomba kampung.',130],['Tabungan mendapat bonus.',95],['Usaha ramai pembeli.',120],['Menang undian wisata.',160]];\nconst Realita=[['Harga kebutuhan pokok naik.',-115],['Jalan rusak, kendaraan perlu diperbaiki.',-70],['Tagihan listrik datang.',-55],['Banjir mengganggu aktivitas.',-90],['Biaya sekolah bertambah.',-80],['Panen melimpah, hasil terjual baik.',105]];\nconst Sosial=[['Warga bergotong royong membantu.',80],['Iuran kegiatan kampung.',-45],['Membantu tetangga yang kesulitan.',-60],['UMKM lokal mendapat pesanan.',100]];
 function createGame(limit=20,count=4,local=false,names=[],difficulty='Normal'){
  return {version:2,local,difficulty:local?null:difficultyOf(difficulty),handoff:false,turn:0,round:1,limit,phase:'ready',dice:[5,3],notice:'',event:'',log:[[0,'Ready to roll!']],owners:LAND.map(()=>-1),levels:LAND.map(()=>0),players:aiNames.slice(0,count).map((name,id)=>({name:names[id]||(local?"Player "+(id+1):name),id,cash:1500,pos:0,out:false,income:0,spent:0}))};
 }
@@ -55,10 +55,10 @@ function settle(s,dice,rng=Math.random){
  if(s.phase!=='ready')return;
  s.phase='end';s.dice=dice;s.event='';
  const p=s.players[s.turn],sum=dice[0]+dice[1],step=p.pos+sum;
- p.pos=step%32;
+ p.pos=step%LAND.length;
  const k=p.pos,l=LAND[k],owner=s.owners[k];
  note(s,p.id,'Rolled '+sum+' • '+l.name+'.');
- if(step>=32){p.cash+=200;note(s,p.id,'Passed Depart. +$200');}
+ if(step>=LAND.length){p.cash+=200;note(s,p.id,'Melewati MULAI. Bonus '+money(200));}
  function gain(n,text){
   s.notice=text+' '+(n>=0?'+':'')+money(n);
   note(s,p.id,s.notice);
@@ -71,7 +71,7 @@ function settle(s,dice,rng=Math.random){
  }else{
   s.event=l.name;
   switch(l.kind){
-   case 'card':case 'bonus':{const deck=l.kind==='card'?Fortune:Reward;const [t,n]=deck[Math.floor(rng()*deck.length)];gain(n,t);break;}
+   case 'card':case 'bonus':{const deck=l.deck==='realita'?Realita:l.deck==='sosial'?Sosial:(l.kind==='card'?Fortune:Reward);const [t,n]=deck[Math.floor(rng()*deck.length)];gain(n,t);break;}
    case 'start':s.notice='Depart bonus collected. +$200';break;
    case 'fee':gain(-90,'Customs duty.');break;
    case 'rest':gain(100,'Resort cashback.');break;
