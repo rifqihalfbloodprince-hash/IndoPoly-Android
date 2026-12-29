@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: write
 
 jobs:
@@ -20,17 +20,27 @@ jobs:
     steps:
       - name: Checkout working branch
         uses: actions/checkout@v4
-
+        with:
+          ref: rework/board-40
+          token: ${{ secrets.GITHUB_TOKEN }}
       - name: Extract audit source and prototype
         run: |
           mkdir -p prepared/audit-source prepared/board40-prototype
           unzip -q IndoPoly-Audit-Source.zip -d prepared/audit-source
           unzip -q IndoPoly-Prototype-Board40.zip -d prepared/board40-prototype
-          echo "Audit source files:"
-          find prepared/audit-source -maxdepth 3 -type f | sort
-          echo "Prototype files:"
-          find prepared/board40-prototype -maxdepth 3 -type f | sort
-
+          mkdir -p game
+          cp -a prepared/audit-source/indopoly_audit/assets/. game/
+          echo "Extracted source files:"
+          find game -maxdepth 2 -type f | sort
+      - name: Commit extracted source into working branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add game/
+          if ! git diff --cached --quiet; then
+            git commit -m "Add extracted World Estates source for IndoPoly rework"
+            git push origin HEAD:rework/board-40
+          fi
       - name: Upload extracted files for inspection
         uses: actions/upload-artifact@v4
         with:
@@ -38,5 +48,3 @@ jobs:
           path: prepared/
           if-no-files-found: error
           retention-days: 7
-
-# Trigger extraction after workflow is registered on the default branch.
