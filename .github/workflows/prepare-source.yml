@@ -1,0 +1,35 @@
+name: Prepare IndoPoly source audit
+
+on:
+  push:
+    branches:
+      - rework/board-40
+    paths:
+      - 'IndoPoly-Audit-Source.zip'
+      - 'IndoPoly-Prototype-Board40.zip'
+      - '.github/workflows/prepare-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout working branch
+        uses: actions/checkout@v4
+      - name: Extract audit source and prototype
+        run: |
+          mkdir -p prepared/audit-source prepared/board40-prototype
+          unzip -q IndoPoly-Audit-Source.zip -d prepared/audit-source
+          unzip -q IndoPoly-Prototype-Board40.zip -d prepared/board40-prototype
+          find prepared -maxdepth 4 -type f | sort
+      - name: Upload extracted files
+        uses: actions/upload-artifact@v4
+        with:
+          name: indopoly-prepared-source
+          path: prepared/
+          if-no-files-found: error
+          retention-days: 7
